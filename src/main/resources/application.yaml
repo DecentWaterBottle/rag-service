@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: rag-service
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
