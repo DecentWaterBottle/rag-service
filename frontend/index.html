@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RAG Chat</title>
+</head>
+<body>
+
+<h1>Document Chat</h1>
+
+<h2>Upload a document</h2>
+<input type="file" id="fileInput">
+<button onclick="uploadFile()">Upload</button>
+
+<h2>Uploaded documents</h2>
+<ul id="documentList"></ul>
+
+<h2>Ask a question</h2>
+<input type="text" id="questionInput" placeholder="Ask something...">
+<button onclick="askQuestion()">Ask</button>
+<p id="answer"></p>
+
+<script>
+    const conversationId = crypto.randomUUID();
+
+    function askQuestion() {
+        const question = document.getElementById('questionInput').value;
+
+        if (!question) {
+            alert('Type a question first');
+            return;
+        }
+
+        const params = new URLSearchParams();
+        params.append('question', question);
+        params.append('conversationId', conversationId);
+
+        fetch('http://localhost:8080/chat', {
+            method: 'POST',
+            body: params
+        })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('answer').textContent = data.answer;
+            });
+    }
+
+    function uploadFile() {
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('Pick a file first');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        fetch('http://localhost:8080/documents/upload', {
+            method: 'POST',
+            body: formData
+        })
+            .then(response => {
+                if (response.ok) {
+                    alert('Uploaded successfully');
+                    loadDocuments();
+                } else {
+                    alert('Upload failed: ' + response.status);
+                }
+            });
+    }
+
+    function loadDocuments() {
+        fetch('http://localhost:8080/documents/get-all-files')
+            .then(response => response.json())
+            .then(filenames => {
+                const list = document.getElementById('documentList');
+                list.innerHTML = "";
+
+                filenames.forEach(name => {
+                    const item = document.createElement('li');
+                    item.textContent = name + ' ';
+
+                    const deleteButton = document.createElement('button');
+                    deleteButton.textContent = 'Delete';
+                    deleteButton.onclick = () => deleteDocument(name);
+
+                    item.appendChild(deleteButton);
+                    list.appendChild(item);
+                });
+            });
+    }
+
+    function deleteDocument(filename) {
+        fetch('http://localhost:8080/documents/delete/' + encodeURIComponent(filename), {
+            method: 'DELETE'
+        })
+            .then(response => {
+                if (response.ok) {
+                    loadDocuments();
+                } else {
+                    alert('Delete failed: ' + response.status);
+                }
+            });
+    }
+
+    window.onload = loadDocuments;
+</script>
+
+</body>
+</html>
